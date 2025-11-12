@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Paragraph Summarizer 💜</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Poppins", sans-serif; transition: all 0.25s ease; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f3e8ff, #d7bfff, #c199ff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      color: #4a007f;
+    }
+
+    h1 {
+      font-size: 2.4rem;
+      margin-bottom: 5px;
+      color: #4a007f;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    p.subtitle {
+      color: #6e00bf;
+      margin-bottom: 30px;
+      font-size: 1rem;
+      text-align: center;
+      opacity: 0.9;
+    }
+
+    /* Glassy container */
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 25px;
+      padding: 30px 35px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+    }
+
+    /* Glassy textarea with focus effect */
+    textarea {
+      width: 100%;
+      height: 180px;
+      border: 2px solid rgba(255,255,255,0.3); /* subtle white border */
+      border-radius: 20px;
+      padding: 15px;
+      font-size: 1rem;
+      outline: none;
+      resize: none;
+      background: rgba(255,255,255,0.25);
+      color: #4a007f;
+      box-shadow: inset 0 6px 15px rgba(0,0,0,0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    textarea::placeholder { color: rgba(74,0,127,0.6); }
+
+    textarea:focus {
+      border: 2px solid rgba(255, 255, 255, 0.7); /* brighter on focus */
+      background: rgba(255,255,255,0.3);
+      box-shadow: inset 0 6px 15px rgba(0,0,0,0.1);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    select {
+      padding: 10px 15px;
+      border-radius: 15px;
+      border: none;
+      background: rgba(255,255,255,0.25);
+      color: #4a007f;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.25s ease;
+    }
+
+    select:focus {
+      background: rgba(255,255,255,0.35);
+    }
+
+    button.summarize {
+      background: rgba(255,255,255,0.25);
+      border: none;
+      padding: 12px 25px;
+      border-radius: 20px;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #4a007f;
+      font-weight: 600;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.25s ease;
+    }
+
+    button.summarize:hover {
+      background: rgba(255,255,255,0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+
+    .loading {
+      margin-top: 15px;
+      text-align: center;
+      font-size: 1rem;
+      color: #6e00bf;
+      display: none;
+    }
+
+    /* Glassy summary box */
+    #summaryBox {
+      margin-top: 25px;
+      padding: 20px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 20px;
+      border-left: 6px solid rgba(183,133,255,0.7);
+      font-size: 1rem;
+      line-height: 1.6;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      color: #4a007f;
+      word-wrap: break-word;
+    }
+
+    footer {
+      margin-top: 40px;
+      color: #6e00bf;
+      font-size: 0.9rem;
+      opacity: 0.85;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>💜 AI Paragraph Summarizer</h1>
+  <p class="subtitle">Summarize any paragraph instantly — powered by NLP & Transformers.</p>
+
+  <div class="container">
+    <textarea id="inputText" placeholder="Write or paste your paragraph here..."></textarea>
+
+    <div class="controls">
+      <select id="lengthSelect">
+        <option value="short">Short</option>
+        <option value="medium" selected>Medium</option>
+        <option value="long">Long</option>
+      </select>
+      <button class="summarize" onclick="summarizeText()">Summarize</button>
+    </div>
+
+    <div id="loadingText" class="loading">Summarizing... please wait ⏳</div>
+    <div id="summaryBox"></div>
+  </div>
+
+  <footer>Made with 💜</footer>
+
+  <script>
+    async function summarizeText() {
+      const text = document.getElementById("inputText").value.trim();
+      const summaryBox = document.getElementById("summaryBox");
+      const loadingText = document.getElementById("loadingText");
+      const selectedLength = document.getElementById("lengthSelect").value;
+
+      summaryBox.style.display = "none";
+
+      const wordCount = text.split(/\s+/).filter(w => w.length > 0).length;
+
+      if (!text) {
+        alert("Please enter some text first!");
+        return;
+      }
+
+      if (wordCount < 5) {
+        summaryBox.style.display = "block";
+        summaryBox.textContent = "⚠️ Enter more text to summarize (at least 5 words).";
+        return;
+      }
+
+      loadingText.style.display = "block";
+
+      try {
+        const response = await fetch("http://127.0.0.1:5000/summarize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, length: selectedLength })
+        });
+
+        const data = await response.json();
+        loadingText.style.display = "none";
+        summaryBox.style.display = "block";
+
+        if (data.summary) {
+          summaryBox.textContent = data.summary;
+        } else {
+          summaryBox.textContent = "⚠️ " + (data.error || "Something went wrong.");
+        }
+      } catch (err) {
+        loadingText.style.display = "none";
+        summaryBox.style.display = "block";
+        summaryBox.textContent = "❌ Failed to connect to the server. Make sure Flask is running.";
+      }
+    }
+  </script>
+</body>
+</html>
